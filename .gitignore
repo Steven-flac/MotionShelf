@@ -1,0 +1,27 @@
+# Local video collection, reference cache and temporary downloads
+/Koleksi/
+/examples/
+/vendor/
+/.runtime/
+/models/*
+!/models/style.npz
+*.mp4
+*.m4v
+*.mov
+*.webm
+*.mkv
+*.part
+*.onnx
+*.safetensors
+*.log
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
