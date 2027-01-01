@@ -49,7 +49,11 @@ To exit, select **Local AI → Stop local server**. See the [user guide](GUIDE.m
 - Model downloads are checked against SHA-256 digests. The repository includes a numerical style profile in `models/style.npz`. It excludes downloaded models, cached previews, local videos, search history, and virtual environments.
 - New installations store sessions in `Library/`. Existing installations with a `Koleksi/` folder keep using that folder. To move your work, stop the server and copy your library to the new installation. Favorites are stored in your browser.
 
-## Tests
+## Development
+
+See the [AI agent handoff](skills.md) for development commands, the code map, library compatibility notes, and a checklist for changing scene selection. [AGENTS.md](AGENTS.md) is the entry point for coding agents.
+
+### Tests
 
 [GitHub Actions](https://github.com/Steven-flac/MotionShelf/actions) runs installation and functional tests on Windows and both Mac architectures. Tests cover the launcher, local server, model inference, style filtering, scene detection, and silent MP4 export using generated test footage. They do not depend on social media access.
 
