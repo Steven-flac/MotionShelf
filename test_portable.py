@@ -74,8 +74,8 @@ class PortableTest(unittest.TestCase):
             s.bind(('127.0.0.1',0))
             port=s.getsockname()[1]
         url=f'http://127.0.0.1:{port}'
-        launch=['cmd.exe','/d','/c','Mulai.cmd'] if os.name=='nt' else ['./Mulai.command']
-        with tempfile.TemporaryDirectory(prefix='Koleksi ') as folder:
+        launch=['cmd.exe','/d','/c','Launch.cmd'] if os.name=='nt' else ['./Launch.command']
+        with tempfile.TemporaryDirectory(prefix='Library ') as folder:
             proc=subprocess.Popen(launch+['--no-browser','--port',str(port)],
                 env={**os.environ,'MOTIONSHELF_LIBRARY':folder,'CI':'true'})
             try:

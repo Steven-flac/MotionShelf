@@ -23,7 +23,7 @@ def setup_ffmpeg():
     except (ImportError, RuntimeError):
         if existing:
             return existing
-        raise RuntimeError('FFmpeg belum tersedia. Jalankan pemasang MotionShelf.')
+        raise RuntimeError('FFmpeg is unavailable. Run Setup again.')
     if not source.is_absolute():
         return shutil.which(str(source)) or str(source)
     directory = Path(__file__).resolve().parent / '.runtime'

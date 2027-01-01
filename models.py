@@ -35,7 +35,7 @@ def download(repo):
         path = MODELS / dest
         if verified(path,dest):
             continue
-        print('Mengunduh',dest,flush=True)
+        print('Downloading',dest,flush=True)
         url = f"https://huggingface.co/{repo}/resolve/{REVISIONS[repo]}/{name}"
         tmp = path.with_suffix('.part')
         with requests.get(url,stream=True,timeout=90) as r, tmp.open('wb') as f:
@@ -43,7 +43,7 @@ def download(repo):
             for chunk in r.iter_content(1024*512):
                 f.write(chunk)
         if not verified(tmp,dest):
-            raise ValueError('Unduhan tidak utuh: '+dest)
+            raise ValueError('Incomplete download for '+dest)
         tmp.replace(path)
 
 def ready():
@@ -53,4 +53,4 @@ if __name__=='__main__':
     MODELS.mkdir(exist_ok=True)
     with futures.ThreadPoolExecutor(2) as pool:
         list(pool.map(download, FILES))
-    print('Model siap.')
+    print('Models are ready.')

@@ -25,7 +25,7 @@ def preview(record):
             (folder/'preview.mp4').replace(dest)
             (folder/'poster.jpg').replace(image)
     except Exception:
-        print('Pratinjau lokal tidak tersedia untuk',key,'— gunakan tautan sumber.')
+        print('Preview unavailable for',key,'— open the source link instead.')
 
 if __name__=='__main__':
     from models import HERE
@@ -34,7 +34,7 @@ if __name__=='__main__':
     subprocess.run([setup_ffmpeg(),'-version'],stdout=subprocess.DEVNULL,check=True)
     import curate, vision
     if '--no-previews' not in sys.argv:
-        print('Menyiapkan empat pratinjau TikTok tanpa suara…',flush=True)
+        print('Preparing four silent TikTok previews…',flush=True)
         jobs=zip(curate.REFERENCES,('stepan.straufvfx','__mcvisuals__','beingmayy','geryindrajaya'),curate.IDS,(3.6,4.05,44.15,9.6))
         with ThreadPoolExecutor(2) as pool:list(pool.map(preview,jobs))
-    print('MotionShelf siap.')
+    print('MotionShelf is ready.')

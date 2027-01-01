@@ -1,5 +1,6 @@
 # Local video collection, reference cache and temporary downloads
 /Koleksi/
+/Library/
 /examples/
 /vendor/
 /.runtime/

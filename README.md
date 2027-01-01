@@ -2,13 +2,13 @@
 
 [![Desktop checks](https://github.com/Steven-flac/MotionShelf/actions/workflows/desktop.yml/badge.svg)](https://github.com/Steven-flac/MotionShelf/actions/workflows/desktop.yml)
 
-Cari referensi motion design dari video publik TikTok dan Instagram atau impor file sendiri. MotionShelf memilih klip yang dekat dengan empat acuan visual, menyaring tutorial, dan memberi peringkat sesuai kata kunci. Analisis berjalan di PC atau Mac melalui browser lokal.
+Find motion design references on TikTok and Instagram, or search your own video files. MotionShelf splits videos into scenes, filters out editing tutorials, and ranks the remaining clips by visual similarity to your query and four style references. Video analysis runs locally on your computer.
 
-## Instalasi
+## Install
 
-Gunakan **Python 3.12** dari [python.org](https://www.python.org/downloads/). Pilih versi 64-bit. Sediakan koneksi internet saat instalasi dan beberapa GB ruang kosong untuk aplikasi dan video. FFmpeg disiapkan otomatis.
+Use **64-bit Python 3.12** from [python.org](https://www.python.org/downloads/). Setup creates a virtual environment, installs FFmpeg, and downloads about 228 MB of AI models. Allow a few GB of free disk space for dependencies and your video library.
 
-Unduh ZIP dari tombol **Code** di GitHub dan ekstrak, atau jalankan perintah berikut di Terminal.
+[Download the ZIP](https://github.com/Steven-flac/MotionShelf/archive/refs/heads/main.zip) and extract it, or clone the project.
 
 ```sh
 git clone https://github.com/Steven-flac/MotionShelf.git
@@ -17,37 +17,40 @@ cd MotionShelf
 
 ### Windows 11 x64
 
-Buka **Pasang.cmd** satu kali, lalu **Mulai.cmd**. Bila Python tidak ditemukan, pastikan Python Launcher atau Python 3.12 tersedia di PATH. Dari PowerShell, jalankan perintah berikut di folder proyek.
+Double-click **Setup.cmd** once, then **Launch.cmd**. If setup cannot find Python, install Python 3.12 with the Python Launcher or add it to PATH. You can also run the following commands in PowerShell from the project folder.
 
 ```powershell
-.\Pasang.cmd
-.\Mulai.cmd
+.\Setup.cmd
+.\Launch.cmd
 ```
 
-### macOS 15 atau lebih baru, Apple Silicon dan Intel
+### macOS 15 or later, Apple Silicon and Intel
 
-Jalankan perintah berikut di Terminal dari folder proyek. Buka **Mulai.command** untuk pemakaian berikutnya. Jika memakai ZIP, perintah pertama juga memulihkan izin eksekusi.
+Open Terminal in the project folder. Run these commands once. The first command restores executable permissions if you downloaded the ZIP.
 
 ```sh
-chmod +x Pasang.command Mulai.command
-./Pasang.command
-./Mulai.command
+chmod +x Setup.command Launch.command
+./Setup.command
+./Launch.command
 ```
 
-Browser akan membuka [MotionShelf lokal](http://127.0.0.1:8765/). Biarkan terminal berjalan. Untuk menutup server pilih **AI lokal → Matikan server lokal**.
+For subsequent launches, open **Launch.command**.
 
-## Data dan privasi
+## Find a clip
 
-- Instalasi membuat lingkungan Python terpisah dan mengunduh sekitar 228 MB model dari Hugging Face. Aplikasi memeriksa SHA-256 setiap berkas.
-- Empat pratinjau opsional diambil langsung dari TikTok saat instalasi. Gunakan `Pasang.cmd --no-previews` atau `./Pasang.command --no-previews` untuk melewatinya. Jika pratinjau tidak tersedia, kartu membuka video sumber. Filter gaya tetap aktif.
-- Kata kunci pencarian online dikirim ke mesin pencari. Tidak perlu akun TikTok atau Instagram. Gunakan hanya video yang boleh disimpan. Jumlah hasil bergantung pada ketersediaan video publik.
-- Video dan riwayat berada di folder `Koleksi`. Git mengabaikan folder ini, cache pratinjau, berkas model besar dan lingkungan Python. Profil visual numerik `models/style.npz` termasuk dalam proyek. Favorit disimpan di browser.
-- Untuk memindahkan koleksi, tutup server lalu salin folder `Koleksi` sendiri. Di perangkat baru, jalankan pemasang lagi.
+Open [MotionShelf on this computer](http://127.0.0.1:8765/) and keep the terminal open. Try **flower animation** or **referensi motion bunga**. Use **Auto focus** to narrow the search to a specific visual, such as petals unfolding. Select a result and click **Play best match** to see the motion leading into the strongest match.
 
-## Pemeriksaan
+To exit, select **Local AI → Stop local server**. See the [user guide](GUIDE.md) for imports, exports, and troubleshooting.
 
-[GitHub Actions](https://github.com/Steven-flac/MotionShelf/actions) menguji instalasi tanpa pratinjau di Windows dan kedua arsitektur Mac. Tes memeriksa peluncur, server lokal, model visual, filter gaya, deteksi adegan dan ekspor MP4 tanpa audio. Tes tidak memerlukan login media sosial.
+## Privacy and storage
 
-Setelah instalasi, jalankan `.venv\Scripts\python.exe -m unittest -v` di Windows atau `.venv/bin/python -m unittest -v` di Mac.
+- Online search sends your query to search engines. Public posts may be unavailable or require sign-in. MotionShelf does not use your social media accounts or browser cookies. Only download content you have permission to save.
+- Setup attempts to fetch four silent reference previews directly from TikTok. To skip this, run `Setup.cmd --no-previews` or `./Setup.command --no-previews`. Missing previews link to the original posts. Style filtering works without them.
+- Model downloads are checked against SHA-256 digests. The repository includes a numerical style profile in `models/style.npz`. It excludes downloaded models, cached previews, local videos, search history, and virtual environments.
+- New installations store sessions in `Library/`. Existing installations with a `Koleksi/` folder keep using that folder. To move your work, stop the server and copy your library to the new installation. Favorites are stored in your browser.
 
-Lihat [Panduan penggunaan](Panduan.md) untuk pencarian, impor, favorit, dan penyimpanan klip.
+## Tests
+
+[GitHub Actions](https://github.com/Steven-flac/MotionShelf/actions) runs installation and functional tests on Windows and both Mac architectures. Tests cover the launcher, local server, model inference, style filtering, scene detection, and silent MP4 export using generated test footage. They do not depend on social media access.
+
+After setup, run `.venv\Scripts\python.exe -m unittest -v` on Windows or `.venv/bin/python -m unittest -v` on macOS.

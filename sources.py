@@ -89,18 +89,18 @@ def command(args,timeout):
     try:
         proc=subprocess.run(args,capture_output=True,timeout=timeout,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     except subprocess.TimeoutExpired:
-        raise ValueError('Waktu koneksi habis')
+        raise ValueError('Connection timed out')
     if proc.returncode:
         msg=proc.stderr.decode('utf8','replace').lower()
         if 'login' in msg or 'sign in' in msg or 'private' in msg or 'log in' in msg:
-            raise ValueError('Akses dibatasi atau perlu login')
-        if '429' in msg or 'rate limit' in msg:raise ValueError('Platform membatasi permintaan')
-        if '403' in msg:raise ValueError('Platform menolak unduhan')
-        raise ValueError('Video tidak tersedia atau format gagal dibaca')
+            raise ValueError('Restricted access or sign-in required')
+        if '429' in msg or 'rate limit' in msg:raise ValueError('Platform rate limit reached')
+        if '403' in msg:raise ValueError('Download blocked by the platform')
+        raise ValueError('Video unavailable or unreadable format')
     return proc.stdout
 
 def download(url, folder):
-    if not canonical(url):raise ValueError('Tautan tidak didukung')
+    if not canonical(url):raise ValueError('Unsupported link')
     dest=folder/(hashlib.sha256(url.encode()).hexdigest()[:16]+'.mp4')
     args=[sys.executable,'-X','utf8','-m','yt_dlp','--ignore-config','--no-playlist','--no-warnings',
           '--socket-timeout','12','--retries','1','--extractor-retries','1','--no-progress',
@@ -111,10 +111,10 @@ def download(url, folder):
           '-o',str(dest),url]
     try:
         raw=command(args,150)
-        if not dest.exists() or dest.stat().st_size<1000:raise ValueError('Video kosong atau melebihi batas')
+        if not dest.exists() or dest.stat().st_size<1000:raise ValueError('Video is empty or exceeds the limit')
         with av.open(str(dest), options={'protocol_whitelist':'file'}) as media:
             if not media.streams.video or media.streams.audio:
-                raise ValueError('Trek visual tidak dapat dipisahkan')
+                raise ValueError('Could not isolate the video track')
     except Exception:
         dest.unlink(missing_ok=True)
         dest.with_suffix('.mp4.part').unlink(missing_ok=True)
@@ -122,5 +122,5 @@ def download(url, folder):
     metadata=json.loads(raw.decode('utf8','replace').strip().splitlines()[-1])
     label=metadata.get('uploader') or metadata.get('channel') or metadata.get('title') or 'Video'
     if not is_reference(url) and instructional(' '.join(str(v or '') for v in metadata.values())):
-        raise Filtered('Konten instruksional')
+        raise Filtered('Instructional content')
     return dest,label[:85]

@@ -25,10 +25,10 @@ jobs:
       - name: Install on Windows
         if: runner.os == 'Windows'
         shell: cmd
-        run: call Pasang.cmd --no-previews
+        run: call Setup.cmd --no-previews
       - name: Install on macOS
         if: runner.os == 'macOS'
-        run: ./Pasang.command --no-previews
+        run: ./Setup.command --no-previews
       - name: Test Windows launcher, server, video pipeline and models
         if: runner.os == 'Windows'
         run: .venv\Scripts\python.exe -X utf8 -m unittest -v

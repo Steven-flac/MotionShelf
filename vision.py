@@ -51,7 +51,7 @@ def sample(path,cancel):
         codec=video.cctx if hasattr(video,'cctx') else video.codec_context
         codec.thread_type='AUTO'
         fps=float(video.average_rate or 30)
-        if codec.width*codec.height>16777216:raise ValueError('Resolusi melebihi 16 megapiksel')
+        if codec.width*codec.height>16777216:raise ValueError('Resolution exceeds 16 megapixels')
         end=0
         for i,frame in enumerate(media.decode(video)):
             if cancel.is_set():raise InterruptedError
@@ -59,7 +59,7 @@ def sample(path,cancel):
             if start is None:start=t
             t-=start
             end=t+1/fps
-            if t>300.25:raise ValueError('Panjang video melebihi 5 menit')
+            if t>300.25:raise ValueError('Video exceeds 5 minutes')
             if last is not None and t-last<.113:continue
             last=t
             rgb=frame.reformat(width=112,height=112,format='rgb24').to_ndarray()
@@ -76,7 +76,7 @@ def sample(path,cancel):
                 frames.append(frame.reformat(width=224,height=224,format='rgb24').to_ndarray())
                 times.append(t)
             prev,oldhist=thumb,hist
-    if not times or end<.22:raise ValueError('Video terlalu singkat atau rusak')
+    if not times or end<.22:raise ValueError('Video is too short or damaged')
     if len(cuts)>1 and end-cuts[-1]<.42:cuts.pop()
     cuts.append(end)
     spans=[]
@@ -112,8 +112,8 @@ def rank(times,features,motion,spans,prompt):
             score=round(float(score),5),similarity=round(match,5),motion=round(float(strength),3),
             rise=round(float(forming),3),
             curve=[[round(float(t-a),3),round(float(s),4)] for t,s in zip(times[ix],subject)],
-            tag='Bentuk muncul' if specific and forming>.20 and match>.265 else
-            'Gerak cepat' if strength>.73 else 'Gerak halus' if strength>.1 else 'Hampir diam'))
+            tag='Shape emerging' if specific and forming>.20 and match>.265 else
+            'Fast motion' if strength>.73 else 'Subtle motion' if strength>.1 else 'Nearly still'))
     return results
 
 def render(source,out,rows,cancel):
@@ -134,7 +134,7 @@ def render(source,out,rows,cancel):
         if not ok:
             cap.set(cv2.CAP_PROP_POS_FRAMES,0);ok,image=cap.read()
         cap.release()
-        if not ok:raise ValueError('Ekspor adegan gagal')
+        if not ok:raise ValueError('Scene export failed')
         scale=min(1,840/max(image.shape[:2]))
         if scale<1:image=cv2.resize(image,None,fx=scale,fy=scale,interpolation=cv2.INTER_AREA)
         cv2.imwrite(str(video.with_suffix('.jpg')),image,[cv2.IMWRITE_JPEG_QUALITY,92])

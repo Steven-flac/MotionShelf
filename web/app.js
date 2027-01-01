@@ -81,16 +81,17 @@ function animateHero(){
 }
 animateHero()
 const examples=[
- ['gemini','Gemini','stepan.straufvfx','7717725885213871383',11.07,'UI & identitas visual'],
- ['opal','Opal','__mcvisuals__','7688729748096290080',12,'Interaksi aplikasi'],
- ['apple','Apple-style Motion','beingmayy','7661728180885097749',46.47,'Tipografi minimalis'],
- ['gojek','Gojek','geryindrajaya','7723238658224049460',27.53,'Animasi brand']
+ ['gemini','Gemini','stepan.straufvfx','7717725885213871383',11.07,'UI and visual identity'],
+ ['opal','Opal','__mcvisuals__','7688729748096290080',12,'App interactions'],
+ ['apple','Apple-style Motion','beingmayy','7661728180885097749',46.47,'Minimal typography'],
+ ['gojek','Gojek','geryindrajaya','7723238658224049460',27.53,'Brand animation']
 ].map(([key,title,user,id,end,tag])=>({
  title,src:'/examples/'+key,platform:'TikTok',start:0,end,tag,
  url:'https://www.tiktok.com/@'+user+'/video/'+id,creator:'@'+user
 }))
 
 const esc=str=>String(str??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const count=(n,noun)=>n+' '+noun+(n===1?'':'s')
 const stamp=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 let state,view='home',current='',previous='home',timer,toastTimer,shown=[],pool=[],fav=new Set(JSON.parse(localStorage.motionShelf||'[]')),revision=0
 function notify(text){
@@ -99,12 +100,12 @@ function notify(text){
 }
 async function api(url,body,ext){
  const r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'X-Motion':state.token,...(ext?{'X-Ext':ext}:{'Content-Type':'application/json'})},body:ext?body:JSON.stringify(body)})
- if(r.status===403)throw Error('Sesi berubah. Muat ulang halaman.')
+ if(r.status===403)throw Error('The server restarted. Refresh the page.')
  const data=await r.json()
- if(!r.ok)throw Error(data.error||'Permintaan gagal')
+ if(!r.ok)throw Error(data.error||'The request failed.')
  return data
 }
-window.addEventListener('unhandledrejection',e=>notify(e.reason.message||'Koneksi ke aplikasi terputus.'))
+window.addEventListener('unhandledrejection',e=>notify(e.reason.message||'Lost connection to MotionShelf.'))
 function mark(src){
  fav.has(src)?fav.delete(src):fav.add(src)
  localStorage.motionShelf=JSON.stringify([...fav])
@@ -113,21 +114,21 @@ function mark(src){
 }
 function detail(c){
  const d=$('#modal')
- $('#detail').innerHTML='<video autoplay loop muted playsinline controls src="'+c.src+'.mp4"></video><article><div class="meta">'+esc(c.creator||c.platform)+' · '+stamp(c.start)+' – '+stamp(c.end)+'</div><h2>'+esc(c.title)+'</h2><p>'+esc(c.tag)+(c.peak!=null?' · Fokus di detik '+c.peak.toFixed(1):'')+'</p><div class="row"><a class="primary" download="MotionShelf-'+esc(c.title)+'-'+(c.number||1)+'.mp4" href="'+c.src+'.mp4">Unduh klip</a><button class="outline save '+(fav.has(c.src)?'marked':'')+'" data-src="'+c.src+'" aria-label="Favorit">'+icon('bookmark')+'</button></div><div class="row"><a class="outline" download href="'+c.src+'.jpg">Simpan frame</a>'+(c.url?'<a class="outline" target="_blank" rel="noopener noreferrer" href="'+esc(c.url)+'">Sumber '+icon('arrow')+'</a>':'')+'</div></article>'
+ $('#detail').innerHTML='<video autoplay loop muted playsinline controls src="'+c.src+'.mp4"></video><article><div class="meta">'+esc(c.creator||c.platform)+' · '+stamp(c.start)+' – '+stamp(c.end)+'</div><h2>'+esc(c.title)+'</h2><p>'+esc(c.tag)+(c.peak!=null?' · Peak match at '+c.peak.toFixed(1)+'s':'')+'</p><div class="row"><a class="primary" download="MotionShelf-'+esc(c.title)+'-'+(c.number||1)+'.mp4" href="'+c.src+'.mp4">Download clip</a><button class="outline save '+(fav.has(c.src)?'marked':'')+'" data-src="'+c.src+'" aria-label="Favorite">'+icon('bookmark')+'</button></div><div class="row"><a class="outline" download href="'+c.src+'.jpg">Save frame</a>'+(c.url?'<a class="outline" target="_blank" rel="noopener noreferrer" href="'+esc(c.url)+'">Source '+icon('arrow')+'</a>':'')+'</div></article>'
  const v=$('#detail video')
  if(c.curve?.length){
   const chart=document.createElement('div')
   chart.className='chart'
   const values=c.curve.map(pair=>pair[1]),min=Math.min(...values),max=Math.max(...values)
   const bars=c.curve.map(([t,s])=>'<i class="'+(s===max?'best':'')+'" style="height:'+Math.round(16+84*(s-min)/Math.max(.001,max-min))+'%"></i>').join('')
-  chart.innerHTML='<small>Kemiripan visual sepanjang klip</small><div class="bars">'+bars+'</div><button class="jump">'+icon('focus')+' Putar momen fokus</button>'
+  chart.innerHTML='<small>Visual similarity over time</small><div class="bars">'+bars+'</div><button class="jump">'+icon('focus')+' Play best match</button>'
   $('#detail article p').after(chart)
   chart.querySelector('button').onclick=()=>{v.currentTime=Math.max(0,c.peak-c.start-1.15);v.play().catch(()=>{})}
   const saveFrame=$('#detail a[href$=".jpg"]')
-  saveFrame.textContent='Simpan frame aktif'
+  saveFrame.textContent='Save current frame'
   saveFrame.onclick=e=>{
    e.preventDefault()
-   if(!v.videoWidth)return notify('Tunggu hingga video terbuka.')
+   if(!v.videoWidth)return notify('Wait for the video to load.')
    const frame=document.createElement('canvas')
    frame.width=v.videoWidth;frame.height=v.videoHeight
    frame.getContext('2d').drawImage(v,0,0)
@@ -142,19 +143,19 @@ function detail(c){
 $('#modal').onclose=()=>$('#detail').replaceChildren()
 $$('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 $$('dialog').forEach(d=>d.onclick=e=>{if(e.target===d)d.close()})
-function cards(list,empty='Belum ada klip. Mulai pencarian atau impor video.'){
+function cards(list,empty='No clips yet. Start a search or import videos.'){
  shown=list
  const grid=$('#grid')
  const seen=new Set($$('.bookmark').map(b=>b.dataset.src))
  grid.classList.toggle('inspiration',view==='home')
- grid.innerHTML=list.map((c,i)=>'<article class="card"><button class="poster" data-i="'+i+'" aria-label="Putar '+esc(c.title)+'"><img loading="lazy" alt="" src="'+c.src+'.jpg"><span class="play">'+icon('play')+'</span><span class="duration">'+stamp(Math.max(1,Math.round(c.end-c.start)))+'</span></button><button class="bookmark '+(fav.has(c.src)?'marked':'')+'" aria-label="Favorit '+esc(c.title)+'" aria-pressed="'+fav.has(c.src)+'" data-src="'+c.src+'">'+icon('bookmark')+'</button><h3>'+esc(c.title)+'</h3><div class="meta">'+(['Instagram','TikTok'].includes(c.platform)?icon(c.platform.toLowerCase()):'')+(c.number?'Adegan '+c.number+' · '+stamp(c.start)+' · ':'')+esc(c.tag)+'</div></article>').join('')||'<p class="empty">'+esc(empty)+'</p>'
+ grid.innerHTML=list.map((c,i)=>'<article class="card"><button class="poster" data-i="'+i+'" aria-label="Play '+esc(c.title)+'"><img loading="lazy" alt="" src="'+c.src+'.jpg"><span class="play">'+icon('play')+'</span><span class="duration">'+stamp(Math.max(1,Math.round(c.end-c.start)))+'</span></button><button class="bookmark '+(fav.has(c.src)?'marked':'')+'" aria-label="Favorite '+esc(c.title)+'" aria-pressed="'+fav.has(c.src)+'" data-src="'+c.src+'">'+icon('bookmark')+'</button><h3>'+esc(c.title)+'</h3><div class="meta">'+(['Instagram','TikTok'].includes(c.platform)?icon(c.platform.toLowerCase()):'')+(c.number?'Scene '+c.number+' · '+stamp(c.start)+' · ':'')+esc(c.tag)+'</div></article>').join('')||'<p class="empty">'+esc(empty)+'</p>'
  $$('.poster').forEach(b=>{
   const c=list[b.dataset.i]
   const card=b.closest('.card')
   const missing=c.creator&&state.previews&&!state.previews.includes(c.src.split('/').pop())
   if(missing){
    b.dataset.preview='remote'
-   b.setAttribute('aria-label','Buka '+c.title+' di TikTok')
+   b.setAttribute('aria-label','Open '+c.title+' on TikTok')
    b.innerHTML='<strong>'+esc(c.title)+'</strong><span>TikTok '+icon('arrow')+'</span>'
    b.onclick=()=>window.open(c.url,'_blank','noopener,noreferrer')
    return
@@ -177,18 +178,18 @@ function heading(title,desc,actions=''){
  $('#heading').textContent=title;$('#desc').textContent=desc;$('#actions').innerHTML=actions
 }
 function folder(id=''){return api('/folder',{id})}
-const folderBtn='<button class="outline" id="folder">'+icon('folder')+'Buka folder</button>'
+const folderBtn='<button class="outline" id="folder">'+icon('folder')+'Open folder</button>'
 function filters(job){
  const platforms=[...new Set(pool.map(c=>c.platform))]
- $('#extra').innerHTML='<div class="smallbar">'+(job?'':'<input id="localq" placeholder="Cari berdasarkan isi visual koleksi…" aria-label="Cari di koleksi"><button id="rerank" class="primary">Cari di koleksi</button>')+'<label class="select sort"><select id="platform" aria-label="Filter platform"><option value="">Semua sumber</option>'+platforms.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>'+icon('down')+'</label>'+(job?'<label class="select sort"><select id="order" aria-label="Urutan"><option value="score">Paling relevan</option><option value="motion">Gerak terkuat</option><option value="rise">Bentuk muncul</option><option value="time">Urutan video</option></select>'+icon('down')+'</label>':'')+'</div>'
+ $('#extra').innerHTML='<div class="smallbar">'+(job?'':'<input id="localq" placeholder="Describe a scene in your library…" aria-label="Search library"><button id="rerank" class="primary">Search library</button>')+'<label class="select sort"><select id="platform" aria-label="Filter platform"><option value="">All sources</option>'+platforms.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>'+icon('down')+'</label>'+(job?'<label class="select sort"><select id="order" aria-label="Sort by"><option value="score">Most relevant</option><option value="motion">Most motion</option><option value="rise">Shape emerging</option><option value="time">Video order</option></select>'+icon('down')+'</label>':'')+'</div>'
  $('#platform').onchange=filtered
  if(job)$('#order').onchange=filtered
  else{
   $('#rerank').onclick=async()=>{
    const q=$('#localq').value.trim(),r=revision
-   const btn=$('#rerank');btn.disabled=true;btn.textContent='Mencari…'
+   const btn=$('#rerank');btn.disabled=true;btn.textContent='Searching…'
    try{const results=await(q?api('/rank',{query:q}):api('/all'));if(r===revision){pool=results;filtered()}}
-   finally{btn.disabled=false;btn.textContent='Cari di koleksi'}
+   finally{btn.disabled=false;btn.textContent='Search library'}
   }
   $('#localq').onkeydown=e=>{if(e.key==='Enter')$('#rerank').click()}
  }
@@ -203,18 +204,18 @@ async function refreshJob(id,rev){
  const j=await api('/job/'+id)
  if(rev!==revision)return
  const busy=j.state==='running'
- const focus=j.topic?' · Fokus visual “'+j.topic+'”':''
- heading(j.query,j.clips.length+' klip dari '+new Set(j.clips.map(c=>c.video)).size+' video pilihan'+focus,folderBtn)
+ const focus=j.topic?' · Visual focus “'+j.topic+'”':''
+ heading(j.query,count(j.clips.length,'clip')+' from '+count(new Set(j.clips.map(c=>c.video)).size,'video')+focus,folderBtn)
  $('#folder').onclick=()=>folder(id)
  const block=$('#progress');block.hidden=false;block.classList.toggle('busy',busy)
- block.innerHTML='<div class="info"><strong>'+esc(j.message)+'</strong>'+(busy?'<button id="stop">Hentikan</button>':'')+'</div><div class="track"><div style="width:'+100*j.done/j.target+'%"></div></div><p>'+j.attempts+' kandidat · '+j.downloaded+' video '+(j.kind==='search'?'diunduh':'diterima')+' · '+j.done+' dari '+j.target+' video dianalisis · '+(j.hidden||0)+' video disaring</p>'+(j.errors.length?'<details><summary>'+j.errors.length+' kandidat dilewati</summary>'+j.errors.map(e=>'<p>'+esc(e.platform)+' · '+esc(e.message)+(e.url?' <a href="'+esc(e.url)+'" rel="noopener" target="_blank">Lihat sumber</a>':'')+'</p>').join('')+'</details>':'')
- if(busy)$('#stop').onclick=async()=>{await api('/cancel',{id});$('#stop').textContent='Menghentikan…'}
+ block.innerHTML='<div class="info"><strong>'+esc(j.message)+'</strong>'+(busy?'<button id="stop">Stop</button>':'')+'</div><div class="track"><div style="width:'+100*j.done/j.target+'%"></div></div><p>'+count(j.attempts,'candidate')+' · '+j.downloaded+' '+(j.kind==='search'?'downloaded':'received')+' · '+j.done+' of '+j.target+' analyzed · '+(j.hidden||0)+' filtered out</p>'+(j.errors.length?'<details><summary>'+count(j.errors.length,'candidate')+' skipped</summary>'+j.errors.map(e=>'<p>'+esc(e.platform)+' · '+esc(e.message)+(e.url?' <a href="'+esc(e.url)+'" rel="noopener" target="_blank">View source</a>':'')+'</p>').join('')+'</details>':'')
+ if(busy)$('#stop').onclick=async()=>{await api('/cancel',{id});$('#stop').textContent='Stopping…'}
  if(pool.length!==j.clips.length||!$('#platform')||(!busy&&!pool.length)){
   const last=$('#platform')?.value,order=$('#order')?.value
   pool=j.clips;filters(true)
   if(last)$('#platform').value=last
   if(order)$('#order').value=order
-  if(pool.length)filtered();else cards([],busy?'Klip akan muncul di sini begitu siap.':'Belum ada klip yang sesuai dengan empat acuan gaya. Coba kata kunci lain.')
+  if(pool.length)filtered();else cards([],busy?'Clips will appear here as they become available.':'No clips matched your style references. Try different keywords.')
  }
  if(busy)timer=setTimeout(()=>refreshJob(id,rev),1600)
 }
@@ -229,10 +230,10 @@ async function show(name,id){
  window.scrollTo(0,0)
  state=await api('/state')
  if(rev!==revision)return
- if(!state.ready)$('#status').textContent='Model belum siap'
+ if(!state.ready)$('#status').textContent='Models unavailable'
  if(name==='job')return refreshJob(id,rev)
  if(name==='home'){
-  heading('Acuan gaya','Hasil pencarian mengikuti gaya empat video ini. Tutorial dan rekaman proses editing disaring.',state.active?'<button class="accent" id="resume">Lihat proses '+icon('arrow')+'</button>':'')
+  heading('Style references','These four videos guide your results. MotionShelf filters out tutorials and editing walkthroughs.',state.active?'<button class="accent" id="resume">View progress '+icon('arrow')+'</button>':'')
   if(state.active)$('#resume').onclick=()=>show('job',state.active)
   cards(examples);return
  }
@@ -240,10 +241,10 @@ async function show(name,id){
  pool=list
  if(name==='favorites'){
   pool=examples.concat(list)
-  heading('Favorit','Klip yang kamu tandai di browser ini.')
-  cards(pool.filter(c=>fav.has(c.src)),'Klik ikon penanda di pojok klip untuk menambahkan favorit.')
+  heading('Favorites','Clips you bookmarked in this browser.')
+  cards(pool.filter(c=>fav.has(c.src)),'Select the bookmark on a clip to add it to your favorites.')
  }else{
-  heading('Koleksi',list.length+' klip tersimpan · '+state.jobs.length+' sesi',folderBtn+(state.jobs.length?'<label class="select sort"><select id="history" aria-label="Riwayat sesi"><option value="">Riwayat sesi</option>'+state.jobs.map(j=>'<option value="'+j.id+'">'+esc(j.query)+' · '+j.count+' klip · '+new Date(j.created*1000).toLocaleString('id-ID')+'</option>').join('')+'</select>'+icon('down')+'</label>':''))
+  heading('Library',count(list.length,'saved clip')+' · '+count(state.jobs.length,'session'),folderBtn+(state.jobs.length?'<label class="select sort"><select id="history" aria-label="Session history"><option value="">Session history</option>'+state.jobs.map(j=>'<option value="'+j.id+'">'+esc(j.query)+' · '+count(j.count,'clip')+' · '+new Date(j.created*1000).toLocaleString('en-US')+'</option>').join('')+'</select>'+icon('down')+'</label>':''))
   $('#folder').onclick=()=>folder()
   if($('#history'))$('#history').onchange=e=>{if(e.target.value)show('job',e.target.value)}
   filters(false);filtered()
@@ -261,18 +262,18 @@ async function start(kind,data={}){
 }
 $('#search').onsubmit=e=>{e.preventDefault();start('search')}
 $$('.platform').forEach(b=>b.onclick=()=>{
- if(b.classList.contains('selected')&&$$('.selected').length===1)return notify('Pilih minimal satu platform.')
+ if(b.classList.contains('selected')&&$$('.selected').length===1)return notify('Select at least one platform.')
  b.setAttribute('aria-pressed',b.classList.toggle('selected'))
 })
 $('#focusbtn').onclick=()=>{const a=$('#focusarea');a.hidden=!a.hidden;if(!a.hidden)$('#focus').focus()}
-$('#focus').oninput=e=>$('#focusbtn span').textContent=e.target.value.trim()||'Fokus otomatis'
+$('#focus').oninput=e=>$('#focusbtn span').textContent=e.target.value.trim()||'Auto focus'
 $$('#ideas button').forEach(b=>b.onclick=()=>{$('#q').value=b.textContent;$('#q').focus()})
 $('#brand').onclick=()=>show('home')
 $('#status').onclick=()=>$('#about').showModal()
 $('#quit').onclick=async()=>{
  await api('/shutdown',{})
  clearTimeout(timer)
- $('#about').innerHTML='<h2>MotionShelf ditutup</h2><p>Tab ini bisa ditutup. Jalankan Mulai.cmd untuk membuka aplikasi kembali.</p>'
+ $('#about').innerHTML='<h2>MotionShelf has stopped</h2><p>You can close this tab. Use the Launch shortcut to reopen MotionShelf.</p>'
  $('#about').onkeydown=e=>e.preventDefault()
  $('#about').onclick=null
 }
@@ -282,11 +283,11 @@ $('#import').onclick=()=>{$('#importquery').value=$('#q').value;$('#upload').sho
 $('#imports').onsubmit=async e=>{
  e.preventDefault()
  const btn=$('#importgo'),before=btn.innerHTML,items=[...$('#files').files],files=[]
- if(items.length>50)return notify('Maksimal 50 video.')
+ if(items.length>50)return notify('Choose up to 50 videos.')
  btn.disabled=true
  try{
   for(const f of items){
-   btn.textContent='Mengimpor '+(files.length+1)+' / '+items.length
+   btn.textContent='Importing '+(files.length+1)+' / '+items.length
    const {id}=await api('/upload',f,f.name.split('.').pop().toLowerCase());files.push({id,title:f.name})
   }
   await start('import',{query:$('#importquery').value,files,links:$('#links').value,focus:''})

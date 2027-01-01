@@ -8,9 +8,10 @@ from models import HERE, ready
 import sources, vision, curate, tempfile
 from runtime import open_folder, setup_ffmpeg
 
-ROOT=Path(os.getenv('MOTIONSHELF_LIBRARY',HERE/'Koleksi')).resolve()
+DEFAULT_LIBRARY=HERE/('Koleksi' if (HERE/'Koleksi').is_dir() else 'Library')
+ROOT=Path(os.getenv('MOTIONSHELF_LIBRARY',DEFAULT_LIBRARY)).resolve()
 ROOT.mkdir(parents=True,exist_ok=True)
-UPLOAD=ROOT/'impor'
+UPLOAD=ROOT/'imports'
 UPLOAD.mkdir(exist_ok=True)
 lock=threading.RLock()
 cancel=threading.Event()
@@ -23,20 +24,36 @@ def save(path,data):
     tmp.write_text(json.dumps(data,ensure_ascii=False,indent=1),encoding='utf8')
     tmp.replace(path)
 
-for file in sorted(ROOT.glob('*/hasil.json')):
+LEGACY_LABELS={
+    'Selesai':'Complete','Proses sebelumnya terputus':'Previous session interrupted',
+    'Hasil terbatas. Coba variasi kata kunci atau impor video.':'Limited results. Try different keywords or import videos.',
+    'Dihentikan · hasil yang sudah jadi tetap tersimpan':'Stopped. Completed clips are saved.',
+    'Gerak cepat':'Fast motion','Gerak halus':'Subtle motion','Hampir diam':'Nearly still',
+    'Bentuk muncul':'Shape emerging','Lokal':'Local','Video duplikat':'Duplicate video',
+    'Video tidak tersedia atau format gagal dibaca':'Video unavailable or unreadable format',
+    'Akses dibatasi atau perlu login':'Restricted access or sign-in required',
+    'Video kosong atau melebihi batas':'Video is empty or exceeds the limit',
+    'Waktu koneksi habis':'Connection timed out','Platform menolak unduhan':'Download blocked by the platform',
+    'Platform membatasi permintaan':'Platform rate limit reached',
+}
+for file in sorted([*ROOT.glob('*/hasil.json'),*ROOT.glob('*/results.json')]):
     job=json.loads(file.read_text(encoding='utf8'))
     if job['state']=='running':
-        job.update(state='stopped',message='Proses sebelumnya terputus')
+        job.update(state='stopped',message='Previous session interrupted')
         save(file,job)
     # Only filter the in-memory view. Existing video files and manifests stay intact.
     job['clips']=curate.filter_clips(ROOT,job['clips'])
+    job['message']=LEGACY_LABELS.get(job['message'],job['message'])
+    for row in job['clips']+job['errors']:
+        for key in ('platform','tag','message'):
+            if row.get(key) in LEGACY_LABELS:row[key]=LEGACY_LABELS[row[key]]
     job['hidden']=max(0,job['done']-len({c['video'] for c in job['clips']}))+job.get('excluded',0)
     jobs[job['id']]=job
 
 def update(j,**changes):
     with lock:
         j.update(changes)
-        save(ROOT/j['id']/'hasil.json',j)
+        save(ROOT/j['id']/'results.json',j)
 
 def get_model():
     global model
@@ -51,22 +68,22 @@ def worker(j,inputs):
         m=get_model()
         prompt=m.prompts(j['query'],j['focus'])
         if j['kind']=='search':
-            update(j,message='Mencari video publik…')
+            update(j,message='Finding public videos…')
             inputs=sources.discover(j['query'],j['focus'],j['platforms'],j['target'],cancel)
         for platform,value in inputs:
             if cancel.is_set():raise InterruptedError
-            if shutil.disk_usage(folder).free<1024**3:raise ValueError('Ruang disk tersisa kurang dari 1 GB')
+            if shutil.disk_usage(folder).free<1024**3:raise ValueError('Less than 1 GB of free space remains.')
             n=j['attempts']+1
             url=''
             staging=None
             try:
                 if platform in sources.DOMAINS:
                     url=value
-                    update(j,attempts=n,message=f'Mengunduh dari {platform} · kandidat {n}')
+                    update(j,attempts=n,message=f'Downloading from {platform} · candidate {n}')
                     staging=tempfile.TemporaryDirectory(dir=folder)
                     path,title=sources.download(value,Path(staging.name))
                 else:
-                    update(j,attempts=n,message='Menyiapkan video lokal…')
+                    update(j,attempts=n,message='Preparing local video…')
                     original,title=value
                     path=folder/(f'video-{n:03d}'+original.suffix)
                     original.replace(path)
@@ -74,12 +91,12 @@ def worker(j,inputs):
                 with path.open('rb') as f: digest=hashlib.file_digest(f,'sha256').digest()
                 if digest in seen:
                     path.unlink()
-                    raise ValueError('Video duplikat')
+                    raise ValueError('Duplicate video')
                 seen.add(digest)
-                update(j,downloaded=j['downloaded']+1,message=f'Mendeteksi adegan · video {n}')
+                update(j,downloaded=j['downloaded']+1,message=f'Detecting scenes · video {n}')
                 out=folder/path.stem
                 def progress(frac):
-                    with lock:j.update(message=f'Analisis visual · video {n} · {frac:.0%}' if frac<1 else f'Menyimpan klip · video {n}')
+                    with lock:j.update(message=f'Analyzing visuals · video {n} · {frac:.0%}' if frac<1 else f'Saving clips · video {n}')
                 rows=vision.analyse(path,out,m,prompt,cancel,progress)
                 if rows and staging:path.replace(folder/path.name)
                 for r in rows:
@@ -91,17 +108,17 @@ def worker(j,inputs):
             except InterruptedError:raise
             except Exception as e:
                 traceback.print_exc()
-                msg=str(e)[:110] if isinstance(e,ValueError) else 'Tidak bisa memproses video ini'
+                msg=str(e)[:110] if isinstance(e,ValueError) else 'Could not process this video.'
                 update(j,errors=j['errors']+[dict(platform=platform,url=url,message=msg)])
             finally:
                 if staging:staging.cleanup()
             if j['done']>=j['target']:break
-            if j['kind']=='search':update(j,message='Mencari kandidat berikutnya…')
+            if j['kind']=='search':update(j,message='Looking for more videos…')
         if cancel.is_set():raise InterruptedError
-        msg='Selesai' if j['done']>=j['target'] else 'Hasil terbatas. Coba variasi kata kunci atau impor video.'
+        msg='Complete' if j['done']>=j['target'] else 'Limited results. Try different keywords or import videos.'
         update(j,state='finished',message=msg)
     except InterruptedError:
-        update(j,state='stopped',message='Dihentikan · hasil yang sudah jadi tetap tersimpan')
+        update(j,state='stopped',message='Stopped. Completed clips are saved.')
     except Exception as e:
         traceback.print_exc()
         update(j,state='error',message=str(e)[:160])
@@ -110,33 +127,33 @@ def worker(j,inputs):
 
 def start(data):
     global active
-    if active:raise ValueError('Tunggu proses aktif atau hentikan terlebih dahulu.')
-    if not ready():raise ValueError('Model belum siap. Jalankan Pasang.cmd.')
+    if active:raise ValueError('Wait for the current session to finish or stop it first.')
+    if not ready():raise ValueError('Models are missing. Run Setup again.')
     kind=data['kind']
     query=data['query'].strip()[:200]
-    if not query:raise ValueError('Isi kata kunci terlebih dahulu.')
+    if not query:raise ValueError('Enter a search term.')
     focus=data.get('focus','').strip()[:100]
     inputs=[]
     platforms=list(dict.fromkeys(p for p in data.get('platforms',[]) if p in sources.DOMAINS))
     if kind=='search':
-        if not platforms:raise ValueError('Pilih minimal satu platform.')
+        if not platforms:raise ValueError('Select at least one platform.')
         target=max(1,min(50,int(data['target'])))
     elif kind=='import':
         for item in data.get('files',[]):
             fid=item['id']
-            if not re.fullmatch(r'[0-9a-f]{24}\.(?:mp4|mov|mkv|webm|m4v)',fid) or not (UPLOAD/fid).is_file():raise ValueError('File tidak ditemukan')
-            inputs.append(('Lokal',(UPLOAD/fid,item['title'][:100])))
+            if not re.fullmatch(r'[0-9a-f]{24}\.(?:mp4|mov|mkv|webm|m4v)',fid) or not (UPLOAD/fid).is_file():raise ValueError('File not found')
+            inputs.append(('Local',(UPLOAD/fid,item['title'][:100])))
         for raw in data.get('links','').split():
             record=sources.canonical(raw)
-            if not record:raise ValueError('Gunakan tautan HTTPS langsung ke video TikTok atau Reel Instagram.')
+            if not record:raise ValueError('Use a direct HTTPS link to a TikTok video or Instagram Reel.')
             if record not in inputs:inputs.append(record)
-        if not 1<=len(inputs)<=50:raise ValueError('Masukkan 1–50 video.')
+        if not 1<=len(inputs)<=50:raise ValueError('Choose between 1 and 50 videos.')
         target=len(inputs)
-    else:raise ValueError('Mode tidak dikenal')
+    else:raise ValueError('Unknown mode')
     jid=time.strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3)
     (ROOT/jid).mkdir()
     job=dict(id=jid,created=time.time(),kind=kind,query=query,focus=focus,topic=sources.intent(query,focus)[1],platforms=platforms,target=target,
-             state='running',message='Memuat AI lokal…',attempts=0,downloaded=0,done=0,hidden=0,excluded=0,clips=[],errors=[])
+             state='running',message='Loading local AI…',attempts=0,downloaded=0,done=0,hidden=0,excluded=0,clips=[],errors=[])
     update(job)
     jobs[jid]=job
     active=jid
@@ -223,13 +240,13 @@ class Handler(BaseHTTPRequestHandler):
             size=int(self.headers.get('Content-Length',0))
             if self.path=='/upload':
                 ext=self.headers.get('X-Ext','').lower()
-                if ext not in ['mp4','mov','mkv','webm','m4v'] or not 0<size<=300*1024**2:raise ValueError('Format video tidak didukung atau ukuran di atas 300 MB.')
-                if shutil.disk_usage(ROOT).free<size+1024**3:raise ValueError('Ruang disk tidak cukup.')
+                if ext not in ['mp4','mov','mkv','webm','m4v'] or not 0<size<=300*1024**2:raise ValueError('Unsupported video format or file larger than 300 MB.')
+                if shutil.disk_usage(ROOT).free<size+1024**3:raise ValueError('Not enough disk space.')
                 fid=secrets.token_hex(12)+'.'+ext
                 with (UPLOAD/fid).open('wb') as f:
                     while size:
                         buf=self.rfile.read(min(size,1048576))
-                        if not buf:raise ValueError('Unggahan terputus')
+                        if not buf:raise ValueError('Upload interrupted')
                         f.write(buf);size-=len(buf)
                 return self.reply({'id':fid})
             if size>100000:return self.send_error(413)
@@ -238,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 if self.path=='/start':return self.reply({'id':start(data)})
                 if self.path=='/shutdown':
-                    if active:raise ValueError('Tunggu proses selesai atau hentikan dahulu.')
+                    if active:raise ValueError('Wait for the session to finish or stop it first.')
                     self.reply({})
                     threading.Thread(target=self.server.shutdown,daemon=True).start()
                     return
@@ -259,8 +276,8 @@ if __name__=='__main__':
     try:httpd=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
     except OSError:
         if not args.no_browser:webbrowser.open(address)
-        raise SystemExit('Port sudah digunakan. Periksa aplikasi yang sedang berjalan.')
-    print('MotionShelf  |  '+address+'\nBiarkan jendela ini terbuka. Ctrl+C untuk keluar.',flush=True)
+        raise SystemExit('The port is already in use. Check for another running instance.')
+    print('MotionShelf  |  '+address+'\nKeep this window open. Press Ctrl+C to quit.',flush=True)
     if not args.no_browser:webbrowser.open(address)
     try:httpd.serve_forever()
     except KeyboardInterrupt:cancel.set()

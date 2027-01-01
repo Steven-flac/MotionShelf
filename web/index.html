@@ -1,56 +1,56 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MotionShelf — Referensi motion</title>
+<title>MotionShelf — Motion design references</title>
 <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css">
 <script defer src="/app.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
 <button id="brand"><img src="/favicon.svg" alt="">MotionShelf</button>
-<nav><button data-view="home" class="active">Jelajahi</button><button data-view="library">Koleksi</button><button data-view="favorites">Favorit</button></nav>
-<div class="tools"><button id="status" title="Informasi aplikasi"><i></i> AI lokal</button><button id="import"><b data-icon="upload"></b>Impor video</button></div>
+<nav><button data-view="home" class="active">Explore</button><button data-view="library">Library</button><button data-view="favorites">Favorites</button></nav>
+<div class="tools"><button id="status" title="About MotionShelf"><i></i> Local AI</button><button id="import"><b data-icon="upload"></b>Import videos</button></div>
 </div></header>
 <main>
 <section id="hero">
 <canvas id="lines" aria-hidden="true"></canvas>
 <div class="headline">
-<h1>Temukan referensi <em>motion.</em></h1>
-<p>Temukan animasi produk, tipografi, dan brand dari TikTok dan Instagram.</p>
+<h1>Find inspiration in <em>motion.</em></h1>
+<p>Explore product animation, kinetic typography, and brand films from TikTok and Instagram.</p>
 </div>
 <form id="search">
-<div class="input"><b data-icon="search"></b><input type="text" id="q" maxlength="200" autocomplete="off" aria-label="Kata kunci" placeholder="Coba “intro teks minimalis” atau “motion bunga”" required><button class="primary" id="go">Cari video <b data-icon="arrow"></b></button></div>
+<div class="input"><b data-icon="search"></b><input type="text" id="q" maxlength="200" autocomplete="off" aria-label="Search keywords" placeholder="Try “minimal title sequence” or “flower animation”" required><button class="primary" id="go">Search <b data-icon="arrow"></b></button></div>
 <div class="filters">
 <button type="button" class="platform selected" aria-pressed="true" data-site="TikTok"><b data-icon="tiktok"></b>TikTok<b data-icon="check"></b></button>
 <button type="button" class="platform selected" aria-pressed="true" data-site="Instagram"><b data-icon="instagram"></b>Instagram<b data-icon="check"></b></button>
 <div class="sep"></div>
-<label class="select"><b data-icon="layers"></b><select id="limit" aria-label="Jumlah video"><option value="50">50 video</option><option value="25">25 video</option><option value="10">10 video</option><option value="5">5 video</option><option value="1">1 video</option></select><b data-icon="down"></b></label>
-<button type="button" id="focusbtn"><b data-icon="focus"></b><span>Fokus otomatis</span><b data-icon="down"></b></button>
+<label class="select"><b data-icon="layers"></b><select id="limit" aria-label="Video limit"><option value="50">50 videos</option><option value="25">25 videos</option><option value="10">10 videos</option><option value="5">5 videos</option><option value="1">1 video</option></select><b data-icon="down"></b></label>
+<button type="button" id="focusbtn"><b data-icon="focus"></b><span>Auto focus</span><b data-icon="down"></b></button>
 </div>
-<div id="focusarea" hidden><label for="focus">Fokus visual</label><input type="text" id="focus" maxlength="100" placeholder="Misal kelopak bunga yang terbuka · kosongkan untuk otomatis"></div>
+<div id="focusarea" hidden><label for="focus">Visual focus</label><input type="text" id="focus" maxlength="100" placeholder="Try “petals unfolding” or leave blank for automatic detection"></div>
 </form>
-<div id="ideas"><span>Coba</span><button>Motion graphics AI</button><button>Motion bunga</button><button>Tipografi kinetik</button><button>UI animation</button></div>
+<div id="ideas"><span>Try</span><button>AI motion graphics</button><button>Flower animation</button><button>Kinetic typography</button><button>UI animation</button></div>
 </section>
 <section id="panel" class="wrap">
-<div id="subnav" hidden><button id="back"><b data-icon="back"></b>Kembali</button></div>
+<div id="subnav" hidden><button id="back"><b data-icon="back"></b>Back</button></div>
 <div class="sectionhead"><div><h2 id="heading"></h2><p id="desc"></p></div><div id="actions"></div></div>
 <div id="progress" hidden></div>
 <div id="extra"></div><div id="grid"></div>
 </section>
 </main>
-<dialog id="modal"><button aria-label="Tutup" class="close"><b data-icon="x"></b></button><div id="detail"></div></dialog>
-<dialog id="about"><button aria-label="Tutup" class="close"><b data-icon="x"></b></button>
-<h2>MotionShelf</h2><p>Analisis visual berjalan di PC ini. Pencarian online menggunakan indeks web publik TikTok dan Instagram. Hasil bisa kurang dari target jika akses video dibatasi.</p>
-<p>Gunakan hanya video yang boleh kamu simpan. Unduhan publik dan klip disimpan tanpa audio.</p>
-<button class="outline" id="quit">Matikan server lokal</button></dialog>
-<dialog id="upload"><button aria-label="Tutup" class="close"><b data-icon="x"></b></button>
+<dialog id="modal"><button aria-label="Close" class="close"><b data-icon="x"></b></button><div id="detail"></div></dialog>
+<dialog id="about"><button aria-label="Close" class="close"><b data-icon="x"></b></button>
+<h2>MotionShelf</h2><p>MotionShelf analyzes video on this device. Online search finds public TikTok and Instagram posts through web indexes. Access restrictions can limit results.</p>
+<p>Only save videos you have permission to use. Downloads and exported clips are silent.</p>
+<button class="outline" id="quit">Stop local server</button></dialog>
+<dialog id="upload"><button aria-label="Close" class="close"><b data-icon="x"></b></button>
 <form id="imports">
-<h2>Impor video</h2><p>Gunakan file atau tautan publik yang boleh kamu simpan.</p>
-<label>Pilih file video<input type="file" multiple accept=".mp4,.m4v,.webm,.mov,.mkv" id="files"></label>
-<label>Tautan TikTok atau Instagram<textarea id="links" rows="3" placeholder="Satu tautan per baris"></textarea></label>
-<label>Cari adegan seperti apa?<input id="importquery" maxlength="200" required placeholder="Misalnya, animasi bunga mekar"></label>
-<p>Maksimal 50 video · 5 menit per video · file lokal hingga 300 MB</p><button class="primary" id="importgo">Analisis video <b data-icon="arrow"></b></button></form>
+<h2>Import videos</h2><p>Choose files or public videos you have permission to save.</p>
+<label>Video files<input type="file" multiple accept=".mp4,.m4v,.webm,.mov,.mkv" id="files"></label>
+<label>TikTok or Instagram links<textarea id="links" rows="3" placeholder="One link per line"></textarea></label>
+<label>What should the scene show?<input id="importquery" maxlength="200" required placeholder="For example, a flower blooming"></label>
+<p>Up to 50 videos · 5 minutes each · 300 MB per local file</p><button class="primary" id="importgo">Analyze videos <b data-icon="arrow"></b></button></form>
 </dialog>
 <div id="toast" hidden role="status"></div>
 </body></html>
